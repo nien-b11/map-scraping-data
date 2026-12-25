@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>臺北旅宿評論檢索</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="page-header">
+    <h1>臺北旅宿評論檢索</h1>
+    <p id="corpus-note" class="muted">載入中…</p>
+  </header>
+
+  <main>
+    <form id="search-form" class="panel">
+      <fieldset class="modes">
+        <legend>模式</legend>
+        <label><input type="radio" name="mode" value="recommend" checked>
+          <span><strong>找推薦</strong><small>只計 4 星以上的評論</small></span></label>
+        <label><input type="radio" name="mode" value="avoid">
+          <span><strong>找避雷</strong><small>只計 2 星以下的評論</small></span></label>
+        <label><input type="radio" name="mode" value="all">
+          <span><strong>不分星等</strong><small>所有評論都計入</small></span></label>
+      </fieldset>
+
+      <label class="field-label" for="query">住宿需求</label>
+      <textarea id="query" rows="3" maxlength="500"
+        placeholder="例如:我很淺眠,希望房間隔音好,不會聽到隔壁房或走廊的聲音。"></textarea>
+
+      <div class="actions">
+        <button type="submit" class="primary">搜尋</button>
+        <button type="button" id="example-button">隨機範例</button>
+        <span class="muted hint">Ctrl + Enter 也可以搜尋</span>
+      </div>
+
+      <details class="settings">
+        <summary>篩選與參數</summary>
+        <div class="settings-grid">
+          <fieldset class="districts">
+            <legend>行政區(不選代表全部)</legend>
+            <div id="districts"></div>
+          </fieldset>
+          <label>顯示飯店數 <output id="hotels-value"></output>
+            <input type="range" id="hotels" min="5" max="30" step="1"></label>
+          <label>每間顯示的證據評論數 <output id="evidence-value"></output>
+            <input type="range" id="evidence" min="1" max="10" step="1"></label>
+          <label>k1(詞頻飽和) <output id="k1-value"></output>
+            <input type="range" id="k1" min="0" max="3" step="0.1"></label>
+          <label>b(長度正規化) <output id="b-value"></output>
+            <input type="range" id="b" min="0" max="1" step="0.05"></label>
+          <label>每間飯店計入的評論數 <output id="topk-value"></output>
+            <input type="range" id="topk" min="1" max="50" step="1">
+            <small class="muted">飯店分數為該飯店分數最高的這幾則評論加總;設為 1 等同只看最相關的一則。</small></label>
+        </div>
+      </details>
+    </form>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <details id="terms-panel" class="panel terms" hidden>
+      <summary id="terms-summary"></summary>
+      <p class="muted">IDF 越高代表這個詞越少見、對排名影響越大;出現比例高的詞幾乎不影響排名。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>詞</th><th>查詢中次數</th><th>IDF</th><th>出現的評論數</th><th>佔全部評論</th></tr></thead>
+          <tbody id="terms-body"></tbody>
+        </table>
+      </div>
+    </details>
+
+    <section id="results" aria-live="polite"></section>
+  </main>
+
+  <script type="module" src="dist/main.js"></script>
+</body>
+</html>

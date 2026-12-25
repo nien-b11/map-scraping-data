@@ -1,0 +1,11 @@
+{
+  "queries": "queries/queries.csv",
+  "n_queries": 1080,
+  "k1": 1.5,
+  "b": 0.75,
+  "topk": 10,
+  "star_filter": "off",
+  "hotels": 10,
+  "reviews": 100,
+  "n_docs": 152598
+}
