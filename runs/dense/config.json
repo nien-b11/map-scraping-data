@@ -1,0 +1,12 @@
+{
+  "queries": "queries/queries.csv",
+  "n_queries": 1080,
+  "scorer": "dense",
+  "model": "BAAI/bge-m3",
+  "max_length": 512,
+  "topk": 10,
+  "star_filter": "off",
+  "hotels": 10,
+  "reviews": 100,
+  "n_docs": 152598
+}

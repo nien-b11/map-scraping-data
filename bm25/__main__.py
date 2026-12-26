@@ -66,43 +66,16 @@ def cmd_query(args):
 
 
 def cmd_batch(args):
+    from .batch import read_queries, relative, write_run
     index = Index(args.index)
-    with args.queries.open(encoding='utf-8-sig', newline='') as handle:
-        queries = list(csv.DictReader(handle))
+    queries = read_queries(args.queries)
     out = args.out / args.name
-    out.mkdir(parents=True, exist_ok=True)
     started = time.time()
-    with (out / 'hotels.csv').open('w', encoding='utf-8-sig', newline='') as hotel_file, \
-            (out / 'reviews.csv').open('w', encoding='utf-8-sig', newline='') as review_file:
-        hotel_writer, review_writer = csv.writer(hotel_file), csv.writer(review_file)
-        hotel_writer.writerow(['query_id', 'mode', 'rank', 'hotel_id', 'hotel_name', 'district',
-                               'score', 'matched_reviews', 'evidence'])
-        review_writer.writerow(['query_id', 'mode', 'rank', 'review_id', 'hotel_id', 'stars', 'score'])
-        for query in queries:
-            if args.star_filter == 'on':
-                mode = 'avoid' if query.get('polarity') == 'negative' else 'recommend'
-            else:
-                mode = 'all'
-            scores = index.score(query['query'], args.k1, args.b, mode)
-            for rank, (hotel, total, matched, evidence) in enumerate(
-                    index.rank_hotels(scores, args.hotels, args.topk), 1):
-                info = index.hotels[hotel]
-                hotel_writer.writerow([query['query_id'], mode, rank, info['hotel_id'], info['name'],
-                                       info['district'], f'{total:.4f}', matched,
-                                       ';'.join(f'{index.review_id(d)}={s:.4f}' for d, s in evidence)])
-            for rank, (doc, score) in enumerate(index.rank_reviews(scores, args.reviews), 1):
-                review_writer.writerow([query['query_id'], mode, rank, index.review_id(doc),
-                                        index.hotels[index.hotel_of[doc]]['hotel_id'],
-                                        index.stars[doc], f'{score:.4f}'])
-    # 紀錄相對於專案根目錄的路徑,避免把本機的絕對路徑寫進輸出。
-    try:
-        queries_path = args.queries.resolve().relative_to(ROOT).as_posix()
-    except ValueError:
-        queries_path = args.queries.name
-    config = {'queries': queries_path, 'n_queries': len(queries), 'k1': args.k1, 'b': args.b,
+    config = {'queries': relative(args.queries), 'n_queries': len(queries), 'k1': args.k1, 'b': args.b,
               'topk': args.topk, 'star_filter': args.star_filter, 'hotels': args.hotels,
               'reviews': args.reviews, 'n_docs': index.n_docs}
-    (out / 'config.json').write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding='utf-8')
+    write_run(index, queries, lambda query, mode: index.score(query['query'], args.k1, args.b, mode),
+              out, args.star_filter, args.hotels, args.reviews, args.topk, config)
     print(f'完成 {len(queries)} 筆查詢,耗時 {time.time() - started:.1f} 秒。輸出:{out}')
 
 
