@@ -5,6 +5,7 @@
     python -m bm25 batch --name baseline      批次跑整份查詢集
     python -m bm25 split                      為查詢集標上調參/測試切分
     python -m bm25 verify                     與 bm25s 套件比對分數
+    python -m bm25 eval --runs baseline star_filter   以面向標註為批次結果評分
     python -m bm25 serve                      啟動網頁介面
 """
 import argparse
@@ -153,6 +154,11 @@ def cmd_verify(args):
     print(f'比對 {len(queries)} 筆查詢:分數最大絕對差 {worst:.2e};前 20 名不一致的查詢 {mismatched} 筆。')
 
 
+def cmd_eval(args):
+    from .evaluate import run
+    run(Index(args.index), args.labels, args.queries, args.out, args.runs)
+
+
 def cmd_serve(args):
     from .server import serve
     serve(args.index, args.web, args.queries, args.port, open_browser=not args.no_browser)
@@ -199,6 +205,15 @@ def main():
     verify.add_argument('--n', type=int, default=50, help='抽樣查詢數')
     add_scoring_options(verify)
     verify.set_defaults(run=cmd_verify)
+
+    evaluate = commands.add_parser('eval', help='以 hotel_reviews.csv 的面向標註為批次結果評分')
+    evaluate.add_argument('--runs', nargs='+', required=True,
+                          help='要評分的批次名稱;給兩個以上時,其餘各組會與第一組做成對比較')
+    evaluate.add_argument('--labels', type=Path, default=ROOT / 'hotel_reviews.csv')
+    evaluate.add_argument('--queries', type=Path, default=ROOT / 'queries' / 'queries.csv')
+    evaluate.add_argument('--out', type=Path, default=ROOT / 'runs', help='批次結果所在的資料夾')
+    evaluate.add_argument('--index', type=Path, default=ROOT / 'bm25_index')
+    evaluate.set_defaults(run=cmd_eval)
 
     web = commands.add_parser('serve', help='啟動網頁介面')
     web.add_argument('--index', type=Path, default=ROOT / 'bm25_index')
