@@ -4,3 +4,6 @@ __pycache__/
 # 可由指令重建的產生物
 data/index/
 data/processed/
+
+# 分群用的虛擬環境
+.venv-cluster/
