@@ -5,6 +5,7 @@
     python -m bm25 batch --name baseline      批次跑整份查詢集
     python -m bm25 split                      為查詢集標上調參/測試切分
     python -m bm25 verify                     與 bm25s 套件比對分數
+    python -m bm25 merge                      合併面向標註與索引編號成一份總表
     python -m bm25 eval --runs baseline star_filter   以面向標註為批次結果評分
     python -m bm25 serve                      啟動網頁介面
 """
@@ -22,13 +23,17 @@ from .engine import DEFAULT_B, DEFAULT_K1, DEFAULT_TOPK, MODES, Index, build_ind
 from .text import tokenize
 
 ROOT = Path(__file__).resolve().parent.parent
+RAW = ROOT / 'data' / 'raw'                                  # 各行政區的評論 Excel
+INDEX = ROOT / 'data' / 'index'                              # 建好的索引(不進版本控制)
+LABELS = ROOT / 'data' / 'labels' / 'hotel_reviews.csv'      # 面向標註
+MERGED = ROOT / 'data' / 'processed' / 'reviews_merged.csv'  # 標註與索引編號的總表(不進版本控制)
 MODE_TITLES = {'all': '相關飯店(不分星等)',
                'recommend': '推薦飯店(只計 4 星以上評論)',
                'avoid': '避雷名單:以下是被提到這個問題的飯店(只計 2 星以下評論)'}
 
 
 def add_scoring_options(parser):
-    parser.add_argument('--index', type=Path, default=ROOT / 'bm25_index', help='索引資料夾')
+    parser.add_argument('--index', type=Path, default=INDEX, help='索引資料夾')
     parser.add_argument('--k1', type=float, default=DEFAULT_K1)
     parser.add_argument('--b', type=float, default=DEFAULT_B)
     parser.add_argument('--topk', type=int, default=DEFAULT_TOPK,
@@ -154,6 +159,11 @@ def cmd_verify(args):
     print(f'比對 {len(queries)} 筆查詢:分數最大絕對差 {worst:.2e};前 20 名不一致的查詢 {mismatched} 筆。')
 
 
+def cmd_merge(args):
+    from .merge import merge
+    merge(Index(args.index), args.labels, args.output)
+
+
 def cmd_eval(args):
     from .evaluate import run
     run(Index(args.index), args.labels, args.queries, args.out, args.runs)
@@ -172,8 +182,8 @@ def main():
     commands = parser.add_subparsers(dest='command', required=True)
 
     build = commands.add_parser('build', help='讀取評論 Excel 並建立索引')
-    build.add_argument('--data', type=Path, default=ROOT, help='放各行政區資料夾的位置')
-    build.add_argument('--index', type=Path, default=ROOT / 'bm25_index')
+    build.add_argument('--data', type=Path, default=RAW, help='放各行政區資料夾的位置')
+    build.add_argument('--index', type=Path, default=INDEX)
     build.set_defaults(run=cmd_build)
 
     query = commands.add_parser('query', help='單一查詢')
@@ -206,17 +216,23 @@ def main():
     add_scoring_options(verify)
     verify.set_defaults(run=cmd_verify)
 
+    merged = commands.add_parser('merge', help='合併 hotel_reviews.csv 的標註與索引的評論編號')
+    merged.add_argument('--labels', type=Path, default=LABELS)
+    merged.add_argument('--output', type=Path, default=MERGED)
+    merged.add_argument('--index', type=Path, default=INDEX)
+    merged.set_defaults(run=cmd_merge)
+
     evaluate = commands.add_parser('eval', help='以 hotel_reviews.csv 的面向標註為批次結果評分')
     evaluate.add_argument('--runs', nargs='+', required=True,
                           help='要評分的批次名稱;給兩個以上時,其餘各組會與第一組做成對比較')
-    evaluate.add_argument('--labels', type=Path, default=ROOT / 'hotel_reviews.csv')
+    evaluate.add_argument('--labels', type=Path, default=LABELS)
     evaluate.add_argument('--queries', type=Path, default=ROOT / 'queries' / 'queries.csv')
     evaluate.add_argument('--out', type=Path, default=ROOT / 'runs', help='批次結果所在的資料夾')
-    evaluate.add_argument('--index', type=Path, default=ROOT / 'bm25_index')
+    evaluate.add_argument('--index', type=Path, default=INDEX)
     evaluate.set_defaults(run=cmd_eval)
 
     web = commands.add_parser('serve', help='啟動網頁介面')
-    web.add_argument('--index', type=Path, default=ROOT / 'bm25_index')
+    web.add_argument('--index', type=Path, default=INDEX)
     web.add_argument('--web', type=Path, default=ROOT / 'web', help='放 index.html 的資料夾')
     web.add_argument('--queries', type=Path, default=ROOT / 'queries' / 'queries.csv', help='隨機範例的來源')
     web.add_argument('--port', type=int, default=8000)

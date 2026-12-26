@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+
+# 可由指令重建的產生物
+data/index/
+data/processed/

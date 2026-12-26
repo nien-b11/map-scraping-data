@@ -1,3 +1,22 @@
+# 台北市飯店評論檢索
+
+## 資料夾結構
+```
+bm25/            BM25 檢索程式(python -m bm25 ...)
+web/             搜尋介面
+scripts/         整理評論.py(清理原始評論)
+docs/            飯店評鑑面相.pdf(9 個大面向、36 個子面向的定義)
+queries/         queries.csv(1,080 筆查詢);parts/ 為合併前的分段檔
+runs/            批次檢索結果與評分
+data/
+  raw/           各行政區的飯店評論 Excel
+  rosters/       各行政區的旅宿名冊與爬取進度
+  labels/        hotel_reviews.csv(評論的面向標註)
+  index/         BM25 索引(不進版本控制,python -m bm25 build 重建)
+  processed/     reviews_merged.csv(不進版本控制,python -m bm25 merge 重建)
+```
+新的評論 Excel 請上傳到 `data/raw/<行政區>/`,名冊放 `data/rosters/`。
+
 # 爬蟲資料
 飯店名冊來源：https://www.taiwanstay.net.tw/TSA/web_page/TSA020100.jsp
 
